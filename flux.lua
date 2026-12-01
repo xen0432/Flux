@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Stats = game:GetService("Stats")
+local HttpService = game:GetService("HttpService")
 
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
@@ -15,6 +16,28 @@ local SCRIPT_VERSION = "1.0"
 
 local BASE_W = 400
 local BASE_H = 250
+local CONFIG_FILE = "FluxConfig.json"
+
+local CONFIG = {
+    lang = "id",
+    theme = "Dark",
+    uiSize = "medium",
+    fpsLimit = 60,
+    antiAfk = false,
+}
+
+pcall(function()
+    if readfile and isfile and isfile(CONFIG_FILE) then
+        local data = HttpService:JSONDecode(readfile(CONFIG_FILE))
+        for k, v in pairs(data) do CONFIG[k] = v end
+    end
+end)
+
+local function saveConfig()
+    pcall(function()
+        writefile(CONFIG_FILE, HttpService:JSONEncode(CONFIG))
+    end)
+end
 
 local function safeCall(fn, ...)
     local ok, err = pcall(fn, ...)
@@ -29,42 +52,42 @@ end
 local THEMES = {
     Dark = {
         bg = Color3.fromRGB(16, 18, 24),
-        panel = Color3.fromRGB(24, 28, 38),
-        header = Color3.fromRGB(30, 36, 50),
+        panel = Color3.fromRGB(20, 24, 33),
+        header = Color3.fromRGB(26, 32, 44),
         accent = Color3.fromRGB(90, 170, 255),
         accentSoft = Color3.fromRGB(60, 120, 200),
         text = Color3.fromRGB(230, 235, 245),
         subtext = Color3.fromRGB(150, 160, 180),
-        btn = Color3.fromRGB(38, 44, 58),
-        btnHover = Color3.fromRGB(52, 60, 78),
-        bar = Color3.fromRGB(48, 54, 70),
-        border = Color3.fromRGB(60, 90, 140),
+        btn = Color3.fromRGB(32, 38, 50),
+        btnHover = Color3.fromRGB(46, 54, 70),
+        bar = Color3.fromRGB(42, 48, 62),
+        border = Color3.fromRGB(80, 130, 200),
     },
     Light = {
         bg = Color3.fromRGB(235, 240, 250),
-        panel = Color3.fromRGB(250, 252, 255),
-        header = Color3.fromRGB(220, 230, 245),
+        panel = Color3.fromRGB(245, 248, 255),
+        header = Color3.fromRGB(215, 225, 240),
         accent = Color3.fromRGB(40, 110, 200),
         accentSoft = Color3.fromRGB(90, 150, 220),
         text = Color3.fromRGB(20, 25, 35),
         subtext = Color3.fromRGB(90, 100, 120),
-        btn = Color3.fromRGB(210, 220, 235),
-        btnHover = Color3.fromRGB(190, 205, 225),
-        bar = Color3.fromRGB(200, 210, 225),
-        border = Color3.fromRGB(140, 170, 210),
+        btn = Color3.fromRGB(205, 215, 230),
+        btnHover = Color3.fromRGB(185, 200, 220),
+        bar = Color3.fromRGB(195, 205, 220),
+        border = Color3.fromRGB(120, 160, 210),
     },
     Amoled = {
         bg = Color3.fromRGB(0, 0, 0),
-        panel = Color3.fromRGB(8, 8, 12),
-        header = Color3.fromRGB(12, 14, 20),
+        panel = Color3.fromRGB(6, 6, 10),
+        header = Color3.fromRGB(10, 12, 18),
         accent = Color3.fromRGB(80, 180, 255),
         accentSoft = Color3.fromRGB(50, 120, 200),
         text = Color3.fromRGB(240, 245, 255),
         subtext = Color3.fromRGB(130, 140, 160),
-        btn = Color3.fromRGB(18, 20, 28),
-        btnHover = Color3.fromRGB(28, 32, 44),
-        bar = Color3.fromRGB(24, 28, 38),
-        border = Color3.fromRGB(50, 110, 180),
+        btn = Color3.fromRGB(14, 16, 24),
+        btnHover = Color3.fromRGB(24, 28, 40),
+        bar = Color3.fromRGB(20, 24, 34),
+        border = Color3.fromRGB(60, 130, 210),
     },
 }
 
@@ -97,7 +120,8 @@ local LANG = {
         fog = "Fog Density",
         ambient = "Ambient Level",
         gracieyl = "Gracieyl",
-        limit_fps = "Limit FPS",
+        unlock_fps = "Unlock FPS",
+        anti_afk = "Anti-AFK",
         info = "Informasi",
         script_name = "Nama Script",
         creator = "Creator",
@@ -113,7 +137,6 @@ local LANG = {
         on = "Aktif",
         off = "Mati",
         opt_done = "Optimisasi selesai",
-        fps_limit_set = "Limit FPS diset ke",
     },
     en = {
         tab_dashboard = "Dashboard",
@@ -143,7 +166,8 @@ local LANG = {
         fog = "Fog Density",
         ambient = "Ambient Level",
         gracieyl = "Gracieyl",
-        limit_fps = "Limit FPS",
+        unlock_fps = "Unlock FPS",
+        anti_afk = "Anti-AFK",
         info = "Information",
         script_name = "Script Name",
         creator = "Creator",
@@ -159,15 +183,7 @@ local LANG = {
         on = "On",
         off = "Off",
         opt_done = "Optimization done",
-        fps_limit_set = "FPS limit set to",
     },
-}
-
-local CONFIG = {
-    lang = "id",
-    theme = "Dark",
-    uiSize = "medium",
-    fpsLimit = 60,
 }
 
 local refreshFns = {}
@@ -184,16 +200,16 @@ end
 
 local function addCorner(inst, radius)
     local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius or 10)
+    c.CornerRadius = UDim.new(0, radius or 16)
     c.Parent = inst
     return c
 end
 
-local function addStroke(inst)
+local function addStroke(inst, transparency)
     local s = Instance.new("UIStroke")
     s.Color = getTheme().border
-    s.Thickness = 1
-    s.Transparency = 0.4
+    s.Thickness = 1.5
+    s.Transparency = transparency or 0.25
     s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     s.Parent = inst
     return s
@@ -209,19 +225,21 @@ screen.Parent = PlayerGui
 
 local toggleBtn = Instance.new("TextButton")
 toggleBtn.Name = "Toggle"
-toggleBtn.Size = UDim2.new(0, 52, 0, 52)
-toggleBtn.Position = UDim2.new(0, 14, 0.5, -26)
+toggleBtn.Size = UDim2.new(0, 56, 0, 56)
+toggleBtn.Position = UDim2.new(0, 16, 0.5, -28)
 toggleBtn.Text = ""
 toggleBtn.BorderSizePixel = 0
 toggleBtn.Active = true
 toggleBtn.AutoButtonColor = false
+toggleBtn.BackgroundColor3 = getTheme().panel
+toggleBtn.BackgroundTransparency = 0.1
 toggleBtn.Parent = screen
-addCorner(toggleBtn, 26)
-addStroke(toggleBtn)
+addCorner(toggleBtn, 28)
+addStroke(toggleBtn, 0.15)
 
 local toggleIcon = Instance.new("ImageLabel")
-toggleIcon.Size = UDim2.new(0.7, 0, 0.7, 0)
-toggleIcon.Position = UDim2.new(0.15, 0, 0.15, 0)
+toggleIcon.Size = UDim2.new(0.65, 0, 0.65, 0)
+toggleIcon.Position = UDim2.new(0.175, 0, 0.175, 0)
 toggleIcon.BackgroundTransparency = 1
 toggleIcon.Image = "rbxassetid://6034684930"
 toggleIcon.ImageColor3 = Color3.fromRGB(90, 170, 255)
@@ -236,26 +254,29 @@ main.Size = UDim2.new(0, BASE_W, 0, BASE_H)
 main.BorderSizePixel = 0
 main.Active = true
 main.Visible = false
+main.BackgroundTransparency = 0.12
 main.Parent = screen
-addCorner(main, 14)
-addStroke(main)
+addCorner(main, 20)
+addStroke(main, 0.2)
 
 local header = Instance.new("Frame")
 header.Name = "Header"
-header.Size = UDim2.new(1, 0, 0, 40)
+header.Size = UDim2.new(1, 0, 0, 44)
 header.BorderSizePixel = 0
 header.Active = true
+header.BackgroundTransparency = 0.1
 header.Parent = main
-addCorner(header, 14)
+addCorner(header, 20)
 local headerCover = Instance.new("Frame")
-headerCover.Size = UDim2.new(1, 0, 0, 14)
-headerCover.Position = UDim2.new(0, 0, 1, -14)
+headerCover.Size = UDim2.new(1, 0, 0, 16)
+headerCover.Position = UDim2.new(0, 0, 1, -16)
 headerCover.BorderSizePixel = 0
+headerCover.BackgroundTransparency = 0.1
 headerCover.Parent = header
 
 local headerIcon = Instance.new("ImageLabel")
-headerIcon.Size = UDim2.new(0, 22, 0, 22)
-headerIcon.Position = UDim2.new(0, 10, 0, 9)
+headerIcon.Size = UDim2.new(0, 24, 0, 24)
+headerIcon.Position = UDim2.new(0, 12, 0, 10)
 headerIcon.BackgroundTransparency = 1
 headerIcon.Image = "rbxassetid://6034684930"
 headerIcon.ScaleType = Enum.ScaleType.Fit
@@ -263,7 +284,7 @@ headerIcon.Parent = header
 
 local titleLbl = Instance.new("TextLabel")
 titleLbl.Size = UDim2.new(1, -120, 0, 22)
-titleLbl.Position = UDim2.new(0, 38, 0, 4)
+titleLbl.Position = UDim2.new(0, 42, 0, 4)
 titleLbl.BackgroundTransparency = 1
 titleLbl.Text = SCRIPT_NAME
 titleLbl.Font = Enum.Font.GothamBold
@@ -273,7 +294,7 @@ titleLbl.Parent = header
 
 local metaLbl = Instance.new("TextLabel")
 metaLbl.Size = UDim2.new(1, -120, 0, 14)
-metaLbl.Position = UDim2.new(0, 38, 0, 22)
+metaLbl.Position = UDim2.new(0, 42, 0, 24)
 metaLbl.BackgroundTransparency = 1
 metaLbl.Text = SCRIPT_CREATOR .. "  |  v" .. SCRIPT_VERSION
 metaLbl.Font = Enum.Font.Gotham
@@ -282,25 +303,25 @@ metaLbl.TextXAlignment = Enum.TextXAlignment.Left
 metaLbl.Parent = header
 
 local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 26, 0, 26)
-closeBtn.Position = UDim2.new(1, -34, 0, 7)
+closeBtn.Size = UDim2.new(0, 28, 0, 28)
+closeBtn.Position = UDim2.new(1, -36, 0, 8)
 closeBtn.Text = "X"
 closeBtn.Font = Enum.Font.GothamBold
 closeBtn.TextSize = 13
 closeBtn.BorderSizePixel = 0
 closeBtn.Parent = header
-addCorner(closeBtn, 8)
+addCorner(closeBtn, 10)
 
 local tabsBar = Instance.new("Frame")
 tabsBar.Name = "Tabs"
-tabsBar.Size = UDim2.new(1, -16, 0, 28)
-tabsBar.Position = UDim2.new(0, 8, 0, 44)
+tabsBar.Size = UDim2.new(1, -20, 0, 32)
+tabsBar.Position = UDim2.new(0, 10, 0, 50)
 tabsBar.BackgroundTransparency = 1
 tabsBar.Parent = main
 
 local tabsLayout = Instance.new("UIListLayout")
 tabsLayout.FillDirection = Enum.FillDirection.Horizontal
-tabsLayout.Padding = UDim.new(0, 6)
+tabsLayout.Padding = UDim.new(0, 8)
 tabsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 tabsLayout.Parent = tabsBar
 
@@ -311,13 +332,15 @@ local currentTab = "dashboard"
 local function makeTabButton(id, text)
     local b = Instance.new("TextButton")
     b.Name = "Tab_" .. id
-    b.Size = UDim2.new(1/3, -4, 1, 0)
+    b.Size = UDim2.new(1/3, -6, 1, 0)
     b.Text = text
     b.Font = Enum.Font.GothamMedium
     b.TextSize = 11
     b.BorderSizePixel = 0
+    b.BackgroundTransparency = 0.1
     b.Parent = tabsBar
-    addCorner(b, 6)
+    addCorner(b, 10)
+    addStroke(b, 0.3)
     tabButtons[id] = b
     b.MouseButton1Click:Connect(function()
         safeCall(function()
@@ -339,8 +362,8 @@ makeTabButton("info", T("tab_info"))
 local function makePage(id)
     local f = Instance.new("Frame")
     f.Name = "Page_" .. id
-    f.Size = UDim2.new(1, -16, 1, -88)
-    f.Position = UDim2.new(0, 8, 0, 78)
+    f.Size = UDim2.new(1, -20, 1, -96)
+    f.Position = UDim2.new(0, 10, 0, 88)
     f.BackgroundTransparency = 1
     f.BorderSizePixel = 0
     f.Visible = (id == "dashboard")
@@ -364,12 +387,12 @@ local function makeScroll(parent)
     s.ScrollingDirection = Enum.ScrollingDirection.Y
     s.Parent = parent
     local l = Instance.new("UIListLayout")
-    l.Padding = UDim.new(0, 6)
+    l.Padding = UDim.new(0, 8)
     l.SortOrder = Enum.SortOrder.LayoutOrder
     l.Parent = s
     local pad = Instance.new("UIPadding")
     pad.PaddingTop = UDim.new(0, 2)
-    pad.PaddingBottom = UDim.new(0, 10)
+    pad.PaddingBottom = UDim.new(0, 12)
     pad.PaddingLeft = UDim.new(0, 2)
     pad.PaddingRight = UDim.new(0, 2)
     pad.Parent = s
@@ -382,7 +405,7 @@ local infoScroll = makeScroll(pageInfo)
 
 local function makeSection(parent, key)
     local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, 0, 0, 18)
+    lbl.Size = UDim2.new(1, 0, 0, 20)
     lbl.BackgroundTransparency = 1
     lbl.Text = T(key)
     lbl.Font = Enum.Font.GothamBold
@@ -396,13 +419,15 @@ end
 
 local function makeButton(parent, key, onClick)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, 0, 0, 28)
+    b.Size = UDim2.new(1, 0, 0, 32)
     b.Font = Enum.Font.GothamMedium
     b.TextSize = 11
     b.BorderSizePixel = 0
     b.Text = T(key)
+    b.BackgroundTransparency = 0.1
     b.Parent = parent
-    addCorner(b, 6)
+    addCorner(b, 10)
+    addStroke(b, 0.3)
     b:SetAttribute("btnKey", key)
     table.insert(refreshFns, function() b.Text = T(key) end)
     b.MouseButton1Click:Connect(function() safeCall(onClick) end)
@@ -411,13 +436,15 @@ end
 
 local function makeInfoRow(parent, labelKey, valueGetter)
     local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, 0, 0, 24)
+    row.Size = UDim2.new(1, 0, 0, 28)
     row.BorderSizePixel = 0
+    row.BackgroundTransparency = 0.1
     row.Parent = parent
-    addCorner(row, 5)
+    addCorner(row, 10)
+    addStroke(row, 0.35)
     local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(0.5, -6, 1, 0)
-    lbl.Position = UDim2.new(0, 6, 0, 0)
+    lbl.Size = UDim2.new(0.5, -8, 1, 0)
+    lbl.Position = UDim2.new(0, 8, 0, 0)
     lbl.BackgroundTransparency = 1
     lbl.Text = T(labelKey)
     lbl.Font = Enum.Font.GothamMedium
@@ -425,7 +452,7 @@ local function makeInfoRow(parent, labelKey, valueGetter)
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.Parent = row
     local val = Instance.new("TextLabel")
-    val.Size = UDim2.new(0.5, -6, 1, 0)
+    val.Size = UDim2.new(0.5, -8, 1, 0)
     val.Position = UDim2.new(0.5, 0, 0, 0)
     val.BackgroundTransparency = 1
     val.Text = tostring(valueGetter and valueGetter() or "-")
@@ -440,14 +467,16 @@ end
 
 local function makeSlider(parent, labelKey, minV, maxV, default, onChange)
     local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(1, 0, 0, 48)
+    frame.Size = UDim2.new(1, 0, 0, 52)
     frame.BorderSizePixel = 0
+    frame.BackgroundTransparency = 0.1
     frame.Parent = parent
-    addCorner(frame, 6)
+    addCorner(frame, 10)
+    addStroke(frame, 0.35)
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -80, 0, 16)
-    lbl.Position = UDim2.new(0, 8, 0, 2)
+    lbl.Position = UDim2.new(0, 10, 0, 4)
     lbl.BackgroundTransparency = 1
     lbl.Text = T(labelKey)
     lbl.Font = Enum.Font.GothamMedium
@@ -457,7 +486,7 @@ local function makeSlider(parent, labelKey, minV, maxV, default, onChange)
 
     local valLbl = Instance.new("TextLabel")
     valLbl.Size = UDim2.new(0, 70, 0, 16)
-    valLbl.Position = UDim2.new(1, -78, 0, 2)
+    valLbl.Position = UDim2.new(1, -78, 0, 4)
     valLbl.BackgroundTransparency = 1
     valLbl.Text = tostring(default)
     valLbl.Font = Enum.Font.GothamBold
@@ -466,25 +495,25 @@ local function makeSlider(parent, labelKey, minV, maxV, default, onChange)
     valLbl.Parent = frame
 
     local bar = Instance.new("Frame")
-    bar.Size = UDim2.new(1, -16, 0, 10)
-    bar.Position = UDim2.new(0, 8, 0, 26)
+    bar.Size = UDim2.new(1, -20, 0, 12)
+    bar.Position = UDim2.new(0, 10, 0, 30)
     bar.BorderSizePixel = 0
     bar.Parent = frame
-    addCorner(bar, 5)
+    addCorner(bar, 6)
 
     local fill = Instance.new("Frame")
     fill.Size = UDim2.new(0, 0, 1, 0)
     fill.BorderSizePixel = 0
     fill.Parent = bar
-    addCorner(fill, 5)
+    addCorner(fill, 6)
 
     local knob = Instance.new("Frame")
-    knob.Size = UDim2.new(0, 14, 0, 14)
-    knob.Position = UDim2.new(0, -7, 0.5, -7)
+    knob.Size = UDim2.new(0, 16, 0, 16)
+    knob.Position = UDim2.new(1, -8, 0.5, -8)
     knob.BorderSizePixel = 0
     knob.ZIndex = 2
     knob.Parent = fill
-    addCorner(knob, 7)
+    addCorner(knob, 8)
 
     local current = default
     local function setValue(v)
@@ -529,28 +558,34 @@ end
 
 local function makeSelect(parent, labelKey, options, default, onChange)
     local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(1, 0, 0, 46)
+    frame.Size = UDim2.new(1, 0, 0, 50)
     frame.BorderSizePixel = 0
+    frame.BackgroundTransparency = 0.1
     frame.Parent = parent
-    addCorner(frame, 6)
+    addCorner(frame, 10)
+    addStroke(frame, 0.35)
+
     local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, -16, 0, 14)
-    lbl.Position = UDim2.new(0, 8, 0, 2)
+    lbl.Size = UDim2.new(1, -20, 0, 16)
+    lbl.Position = UDim2.new(0, 10, 0, 4)
     lbl.BackgroundTransparency = 1
     lbl.Text = T(labelKey)
     lbl.Font = Enum.Font.GothamMedium
     lbl.TextSize = 10
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.Parent = frame
+
     local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, -16, 0, 24)
-    row.Position = UDim2.new(0, 8, 0, 18)
+    row.Size = UDim2.new(1, -20, 0, 24)
+    row.Position = UDim2.new(0, 10, 0, 22)
     row.BackgroundTransparency = 1
     row.Parent = frame
+
     local rl = Instance.new("UIListLayout")
     rl.FillDirection = Enum.FillDirection.Horizontal
-    rl.Padding = UDim.new(0, 4)
+    rl.Padding = UDim.new(0, 6)
     rl.Parent = row
+
     local current = default
     local btns = {}
     local function refresh()
@@ -559,15 +594,18 @@ local function makeSelect(parent, labelKey, options, default, onChange)
             btn.TextColor3 = (k == current) and Color3.fromRGB(255,255,255) or getTheme().text
         end
     end
+
     for _, opt in ipairs(options) do
         local b = Instance.new("TextButton")
-        b.Size = UDim2.new(1/#options, -3, 1, 0)
+        b.Size = UDim2.new(1/#options, -((6*(#options-1))/#options), 1, 0)
         b.Text = opt.label
         b.Font = Enum.Font.GothamMedium
         b.TextSize = 10
         b.BorderSizePixel = 0
+        b.BackgroundTransparency = 0.1
         b.Parent = row
-        addCorner(b, 5)
+        addCorner(b, 8)
+        addStroke(b, 0.3)
         btns[opt.value] = b
         b.MouseButton1Click:Connect(function()
             current = opt.value
@@ -575,6 +613,7 @@ local function makeSelect(parent, labelKey, options, default, onChange)
             safeCall(onChange, opt.value)
         end)
     end
+
     table.insert(refreshFns, function() lbl.Text = T(labelKey); refresh() end)
     refresh()
     return frame
@@ -594,27 +633,26 @@ local function setPostEffects(enabled)
     end
 end
 
-local profileUsernameVal, profileDisplayVal
 do
-    local _, _, v1 = makeInfoRow(dashScroll, "username", function() return LocalPlayer.Name end)
-    profileUsernameVal = v1
-    local _, _, v2 = makeInfoRow(dashScroll, "displayname", function() return LocalPlayer.DisplayName end)
-    profileDisplayVal = v2
+    makeInfoRow(dashScroll, "username", function() return LocalPlayer.Name end)
+    makeInfoRow(dashScroll, "displayname", function() return LocalPlayer.DisplayName end)
 end
 
 makeSection(dashScroll, "live_char")
 
 local viewportFrame = Instance.new("ViewportFrame")
-viewportFrame.Size = UDim2.new(1, 0, 0, 100)
+viewportFrame.Size = UDim2.new(1, 0, 0, 110)
 viewportFrame.BackgroundColor3 = getTheme().btn
+viewportFrame.BackgroundTransparency = 0.2
 viewportFrame.BorderSizePixel = 0
-viewportFrame.Ambient = Color3.fromRGB(180, 180, 200)
+viewportFrame.Ambient = Color3.fromRGB(200, 200, 220)
 viewportFrame.LightColor = Color3.fromRGB(255, 255, 255)
 viewportFrame.Parent = dashScroll
-addCorner(viewportFrame, 6)
+addCorner(viewportFrame, 10)
+addStroke(viewportFrame, 0.35)
 
 local viewportCamera = Instance.new("Camera")
-viewportCamera.FieldOfView = 30
+viewportCamera.FieldOfView = 25
 viewportCamera.Parent = viewportFrame
 viewportFrame.CurrentCamera = viewportCamera
 
@@ -628,35 +666,40 @@ local function buildCharacterPreview()
         end
         local char = LocalPlayer.Character
         if not char then return end
+        
         local clone = char:Clone()
         for _, d in ipairs(clone:GetDescendants()) do
             if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("ModuleScript") then
                 d:Destroy()
             end
         end
-        local hum = clone:FindFirstChildOfClass("Humanoid")
-        if hum then hum:Destroy() end
+        
         for _, p in ipairs(clone:GetDescendants()) do
             if p:IsA("BasePart") then
                 p.Anchored = true
                 p.CanCollide = false
             end
         end
+        
         local primary = clone.PrimaryPart or clone:FindFirstChild("HumanoidRootPart") or clone:FindFirstChildWhichIsA("BasePart")
         if primary then
             clone.PrimaryPart = primary
             clone:PivotTo(CFrame.new(0, 0, 0))
         end
+        
         clone.Parent = viewportFrame
         viewportModel = clone
     end)
 end
 
 LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(1.5)
+    buildCharacterPreview()
+end)
+task.spawn(function()
     task.wait(1)
     buildCharacterPreview()
 end)
-buildCharacterPreview()
 
 makeSection(dashScroll, "monitor")
 local fpsVal, pingVal, cpuVal
@@ -772,14 +815,52 @@ makeSlider(menuScroll, "gracieyl", 0, 1, 0.5, function(v)
     end)
 end)
 
-makeSection(menuScroll, "limit_fps")
-makeSelect(menuScroll, "limit_fps", {
+makeSection(menuScroll, "unlock_fps")
+makeSelect(menuScroll, "unlock_fps", {
     { value = 60, label = "60" },
-    { value = 90, label = "90" },
     { value = 120, label = "120" },
-}, 60, function(v)
+    { value = 144, label = "144" },
+    { value = 999, label = "Max" },
+}, CONFIG.fpsLimit, function(v)
     CONFIG.fpsLimit = v
+    saveConfig()
+    safeCall(function()
+        if setfpscap then setfpscap(v) end
+    end)
 end)
+
+pcall(function()
+    if setfpscap then setfpscap(CONFIG.fpsLimit) end
+end)
+
+makeSection(menuScroll, "anti_afk")
+local antiAfkConnection = nil
+local function updateAntiAfk(state)
+    if state then
+        local vu = game:GetService("VirtualUser")
+        antiAfkConnection = LocalPlayer.Idled:Connect(function()
+            vu:Button2Down(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
+            task.wait(1)
+            vu:Button2Up(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
+        end)
+    else
+        if antiAfkConnection then
+            antiAfkConnection:Disconnect()
+            antiAfkConnection = nil
+        end
+    end
+end
+
+makeSelect(menuScroll, "anti_afk", {
+    { value = true, label = "Aktif" },
+    { value = false, label = "Mati" },
+}, CONFIG.antiAfk, function(v)
+    CONFIG.antiAfk = v
+    saveConfig()
+    updateAntiAfk(v)
+end)
+
+updateAntiAfk(CONFIG.antiAfk)
 
 makeSection(infoScroll, "info")
 do
@@ -808,6 +889,7 @@ makeSelect(infoScroll, "language", {
     { value = "en", label = "English" },
 }, CONFIG.lang, function(v)
     CONFIG.lang = v
+    saveConfig()
     for _, fn in ipairs(refreshFns) do safeCall(fn) end
 end)
 
@@ -817,6 +899,7 @@ makeSelect(infoScroll, "theme", {
     { value = "Amoled", label = "Amoled" },
 }, CONFIG.theme, function(v)
     CONFIG.theme = v
+    saveConfig()
     local th = getTheme()
     main.BackgroundColor3 = th.panel
     header.BackgroundColor3 = th.header
@@ -838,8 +921,7 @@ makeSelect(infoScroll, "ui_size", {
     { value = "large", label = "Besar" },
 }, CONFIG.uiSize, function(v)
     CONFIG.uiSize = v
-    local s = SIZE_SCALE[v] or 1
-    main.Size = UDim2.new(0, math.floor(BASE_W * s), 0, math.floor(BASE_H * s))
+    saveConfig()
 end)
 
 local frameCount = 0
@@ -866,25 +948,38 @@ RunService.RenderStepped:Connect(function(dt)
     end
 
     if viewportModel then
-        modelRotation = modelRotation + dt * 30
+        modelRotation = modelRotation + dt * 25
         safeCall(function()
             viewportModel:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(modelRotation), 0))
-            local size = 4
-            viewportCamera.CFrame = CFrame.new(Vector3.new(0, 0, size), Vector3.new(0, 0, 0))
+            viewportCamera.CFrame = CFrame.new(Vector3.new(0, 1.5, 4.5), Vector3.new(0, 1, 0))
         end)
     end
 end)
 
+local tweenInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+
 toggleBtn.MouseButton1Click:Connect(function()
+    local scale = SIZE_SCALE[CONFIG.uiSize] or 1
+    local targetW = math.floor(BASE_W * scale)
+    local targetH = math.floor(BASE_H * scale)
+    
     if main.Visible then
+        local closeTween = TweenService:Create(main, tweenInfo, {Size = UDim2.new(0, 0, 0, 0)})
+        closeTween:Play()
+        closeTween.Completed:Wait()
         main.Visible = false
     else
+        main.Size = UDim2.new(0, 0, 0, 0)
         main.Visible = true
-        main.AnchorPoint = Vector2.new(0.5, 0.5)
-        main.Position = UDim2.new(0.5, 0, 0.5, 0)
+        local openTween = TweenService:Create(main, tweenInfo, {Size = UDim2.new(0, targetW, 0, targetH)})
+        openTween:Play()
     end
 end)
+
 closeBtn.MouseButton1Click:Connect(function()
+    local closeTween = TweenService:Create(main, tweenInfo, {Size = UDim2.new(0, 0, 0, 0)})
+    closeTween:Play()
+    closeTween.Completed:Wait()
     main.Visible = false
 end)
 
