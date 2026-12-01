@@ -1,55 +1,61 @@
 FLUX
 
-Roblox Graphics & Performance
+GRAPHICS CONTROL & CUSTOMIZATION
 
-A lightweight client-side graphics customization project for Roblox.
+A modern Lua-based project focused on client-side graphics customization and visual preferences for Roblox.
 
----
+<p align="center">
+  <strong>Developed by Xeno</strong>
+</p>---
 
-Overview
+About
 
-Flux is a Lua-based project designed to provide a modern interface for managing client-side visual settings and graphics preferences.
+Flux is a client-side graphics customization project designed with a modern interface, customizable settings, and a focus on user experience.
+
+Built to provide convenient access to visual preferences through a clean and intuitive interface.
 
 Features
 
-- Modern customizable GUI
-- Graphics presets
-- Custom graphics settings
-- FPS and Ping monitor
-- Character preview
-- Dark, Light, and AMOLED themes
-- Indonesian and English language support
-- Adjustable UI scale
+Feature| Description
+Graphics Presets| Multiple graphics configurations
+Custom Graphics| Individual visual settings
+Performance Monitor| FPS and Ping information
+Character Preview| Character visualization
+Theme System| Dark, Light, and AMOLED
+Language System| Indonesian and English
+UI Scaling| Adjustable interface size
 
-Installation
+Interface
 
-Copy the script below and use it in a compatible Roblox environment.
+Designed with a modern interface and a clean visual layout.
 
-Load Script
+Project Details
 
-loadstring(game:HttpGet("https://raw.githubusercontent.com/xen0432/Flux/main/flux.lua"))()
-
-Source Code
-
-"View flux.lua" (https://github.com/xen0432/Flux/blob/main/flux.lua)
-
----
-
-Project Information
-
-Detail| Information
-Project| Flux
-Creator| Xeno
-Language| Lua
+Property| Value
+Name| Flux
+Developer| Xeno
 Version| 1.2
+Language| Lua
 Platform| Roblox
+
+Compatibility
+
+Flux is designed for compatible Roblox client-side environments. Feature availability may vary depending on the environment and Roblox updates.
 
 Disclaimer
 
-Flux is an independent community project. It is not affiliated with, endorsed by, or officially connected to Roblox Corporation.
+Flux is an independent project and is not affiliated with or endorsed by Roblox Corporation.
 
-Users are responsible for complying with Roblox's Terms of Use.
+This project is intended for permitted client-side customization. Users must comply with Roblox's Terms of Use.
+
+Credits
+
+Developed and maintained by Xeno.
 
 ---
 
-FLUX — Customize Your Experience.
+LOAD SCRIPT
+
+Copy the code below using GitHub's built-in Copy button.
+
+loadstring(game:HttpGet("https://raw.githubusercontent.com/xen0432/Flux/main/flux.lua"))()
