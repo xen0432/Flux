@@ -11,7 +11,7 @@ local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
 local SCRIPT_NAME = "Flux"
 local SCRIPT_CREATOR = "Xeno"
-local SCRIPT_VERSION = "1.2"
+local SCRIPT_VERSION = "1.0"
 
 local BASE_W = 400
 local BASE_H = 250
@@ -628,7 +628,6 @@ local function buildCharacterPreview()
         end
         local char = LocalPlayer.Character
         if not char then return end
-        local arch = char:FindFirstChildOfClass("Humanoid") and char:FindFirstChildOfClass("Humanoid").RigType
         local clone = char:Clone()
         for _, d in ipairs(clone:GetDescendants()) do
             if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("ModuleScript") then
@@ -646,7 +645,6 @@ local function buildCharacterPreview()
         local primary = clone.PrimaryPart or clone:FindFirstChild("HumanoidRootPart") or clone:FindFirstChildWhichIsA("BasePart")
         if primary then
             clone.PrimaryPart = primary
-            local pos = primary.Position
             clone:PivotTo(CFrame.new(0, 0, 0))
         end
         clone.Parent = viewportFrame
@@ -695,7 +693,6 @@ makeButton(menuScroll, "optim_full", function()
         Lighting.EnvironmentDiffuseScale = 0
         Lighting.EnvironmentSpecularScale = 0
     end)
-    warn("[Flux] " .. T("opt_done"))
 end)
 
 makeSection(menuScroll, "preset")
@@ -782,7 +779,6 @@ makeSelect(menuScroll, "limit_fps", {
     { value = 120, label = "120" },
 }, 60, function(v)
     CONFIG.fpsLimit = v
-    warn("[Flux] " .. T("fps_limit_set") .. " " .. tostring(v))
 end)
 
 makeSection(infoScroll, "info")
@@ -872,7 +868,6 @@ RunService.RenderStepped:Connect(function(dt)
     if viewportModel then
         modelRotation = modelRotation + dt * 30
         safeCall(function()
-            local pivot = viewportModel:GetPivot()
             viewportModel:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(modelRotation), 0))
             local size = 4
             viewportCamera.CFrame = CFrame.new(Vector3.new(0, 0, size), Vector3.new(0, 0, 0))
@@ -961,5 +956,3 @@ for k, btn in pairs(tabButtons) do
 end
 
 for _, fn in ipairs(refreshFns) do safeCall(fn) end
-
-warn("[Flux] Loaded. Toggle button di sisi layar.")
